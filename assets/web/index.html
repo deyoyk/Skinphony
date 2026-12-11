@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Render Minecraft skins as 3D head, bust, and full-body PNGs.">
+<title>Skinfony - Minecraft Skin API</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 2L38 26L62 32L38 38L32 62L26 38L2 32L26 26Z' fill='%238a8a8a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+<article class="layout">
+<header class="side">
+  <h1>Skinfony <span class="mark">★</span></h1>
+  <p class="role"><strong>Minecraft skin API</strong> · 3D head, bust, and full-body renders</p>
+  <p class="lede">Type a username or UUID, tweak the render, and copy or download the PNG.</p>
+  <ul class="lede-list">
+    <li>Head, bust, and full-body renders with layers, capes, shading, and free X/Y rotation.</li>
+    <li>Missing players, broken textures, and upstream failures fall back to Steve.</li>
+  </ul>
+  <nav class="index" aria-label="Index">
+    [ <a href="#playground">playground</a> ]
+    [ <a href="#player">player</a> ]
+    [ <a href="#api">api</a> ]
+  </nav>
+</header>
+
+<div class="content">
+<section id="playground">
+  <div class="sec-div" aria-hidden="true"><span>★</span></div>
+  <h2 class="sec-head">Playground</h2>
+  <p class="muted small">Try a username, UUID, or one of the quick names. Everything updates live.</p>
+
+  <div class="playground-grid">
+    <form class="controls" id="controls">
+      <div class="field">
+        <label for="player">username or uuid</label>
+        <div class="input-row">
+          <input id="player" name="player" value="LoveDeyo" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Notch or 069a79f4-44e9-4726-a5be-fca90e38aaf5">
+          <button class="primary" type="submit">render</button>
+        </div>
+      </div>
+
+      <div class="quick-row">
+        <span class="faint">try</span>
+        <button type="button" class="link-button" data-player="LoveDeyo">LoveDeyo</button>
+        <button type="button" class="link-button" data-player="Notch">Notch</button>
+        <button type="button" class="link-button" data-player="Dream">Dream</button>
+        <button type="button" class="link-button" data-player="ZZZZZZZZZZZZZZZZ">Unknown</button>
+      </div>
+
+      <div class="field">
+        <span class="label">render type</span>
+        <div class="segmented" role="group" aria-label="Render type">
+          <button type="button" data-type="head" aria-pressed="false">head</button>
+          <button type="button" data-type="bust" aria-pressed="false">bust</button>
+          <button type="button" data-type="full" class="active" aria-pressed="true">full</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row"><label for="size">size</label><output id="sizeValue" for="size">512</output></div>
+        <div class="range-row">
+          <input type="range" id="sizeSlider" min="8" max="1024" step="8" value="512" aria-label="Size slider">
+          <input type="number" id="size" min="8" max="1024" step="1" value="512" aria-label="Size in pixels">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row"><label for="rotateX">rotate x</label><output id="rotateXValue" for="rotateX">0°</output></div>
+        <div class="range-row">
+          <input type="range" id="rotateXSlider" min="0" max="360" step="1" value="0" aria-label="Rotate X">
+          <input type="number" id="rotateX" min="0" max="360" step="1" value="0" aria-label="Rotate X in degrees">
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="label-row"><label for="rotateY">rotate y</label><output id="rotateYValue" for="rotateY">0°</output></div>
+        <div class="range-row">
+          <input type="range" id="rotateYSlider" min="0" max="360" step="1" value="0" aria-label="Rotate Y">
+          <input type="number" id="rotateY" min="0" max="360" step="1" value="0" aria-label="Rotate Y in degrees">
+        </div>
+      </div>
+
+      <div class="options">
+        <label class="option">
+          <input type="checkbox" id="overlay" checked>
+          <span><strong>overlay</strong><small>hat, jacket, sleeves, pants</small></span>
+        </label>
+        <label class="option">
+          <input type="checkbox" id="shading" checked>
+          <span><strong>shading</strong><small>face lighting and ambient</small></span>
+        </label>
+        <label class="option" id="capeOption">
+          <input type="checkbox" id="cape">
+          <span><strong>cape</strong><small>hidden by default</small></span>
+        </label>
+      </div>
+    </form>
+
+    <div class="preview-wrap">
+      <div class="preview-head">
+        <span id="previewStatus" aria-live="polite">live render</span>
+        <span class="badge" id="rotationBadge">x 0° · y 0°</span>
+      </div>
+      <div class="preview">
+        <div class="checker" aria-hidden="true"></div>
+        <img id="renderImage" alt="Minecraft skin render" hidden>
+        <div class="spinner" id="spinner" aria-label="Rendering" hidden></div>
+        <p class="error" id="renderError" role="alert" hidden>Could not render that player.</p>
+      </div>
+      <div class="url-row">
+        <input id="imageUrl" readonly aria-label="Image URL">
+        <button type="button" class="ghost" id="copyUrl">copy url</button>
+      </div>
+      <div class="actions">
+        <a id="download" class="primary" download>download png</a>
+        <a id="openImage" class="ghost" target="_blank" rel="noopener">open image</a>
+      </div>
+      <div class="code-block">
+        <code id="curl"></code>
+        <button type="button" class="ghost" id="copyCurl">copy curl</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="player">
+  <div class="sec-div" aria-hidden="true"><span>★</span></div>
+  <h2 class="sec-head">Player</h2>
+  <ul class="facts">
+    <li><strong>name</strong> <span class="faint">:</span> <span id="profileName">LoveDeyo</span></li>
+    <li><strong>uuid</strong> <span class="faint">:</span> <span id="profileId">loading...</span></li>
+    <li><strong>model</strong> <span class="faint">:</span> <span id="profileModel">...</span></li>
+    <li id="fallbackRow" hidden><strong>fallback</strong> <span class="faint">:</span> <span id="profileFallback"></span></li>
+    <li><strong>skin</strong> <span class="faint">:</span> <span id="skinState">loading...</span> <a id="openSkin" target="_blank" rel="noopener" hidden>[open]</a> <button type="button" class="link-button" id="copySkin" disabled>[copy url]</button></li>
+    <li><strong>cape</strong> <span class="faint">:</span> <span id="capeState">loading...</span> <a id="openCape" target="_blank" rel="noopener" hidden>[open]</a> <button type="button" class="link-button" id="copyCape" hidden>[copy url]</button></li>
+  </ul>
+</section>
+
+<section id="api">
+  <div class="sec-div" aria-hidden="true"><span>★</span></div>
+  <h2 class="sec-head">API</h2>
+  <p class="muted small"><code>{player}</code> accepts a Minecraft username or UUID.</p>
+
+  <h3>endpoints</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Method</th><th>Endpoint</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/</code></td><td>This playground</td></tr>
+        <tr><td>GET</td><td><code>/api</code></td><td>JSON endpoint and parameter metadata</td></tr>
+        <tr><td>GET</td><td><code>/health</code></td><td>Health and Redis status</td></tr>
+        <tr><td>GET</td><td><code>/v1/skins/{player}</code></td><td>Profile JSON</td></tr>
+        <tr><td>GET</td><td><code>/v1/skins/{player}/head</code></td><td>3D head</td></tr>
+        <tr><td>GET</td><td><code>/v1/skins/{player}/bust</code></td><td>3D bust</td></tr>
+        <tr><td>GET</td><td><code>/v1/skins/{player}/full</code></td><td>3D full body</td></tr>
+        <tr><td>GET</td><td><code>/v1/skins/{player}/fullbody</code></td><td>Alias for full body</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>parameters</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Parameter</th><th>Default</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td><code>size</code></td><td>512</td><td>Output width, 8 to 1024. Head and bust are square. Full height is round(width * 869 / 512).</td></tr>
+        <tr><td><code>overlay</code></td><td>true</td><td>Include hat, jacket, sleeve, and pants layers.</td></tr>
+        <tr><td><code>shading</code></td><td>true</td><td>Apply face lighting and ambient shading.</td></tr>
+        <tr><td><code>cape</code></td><td>false</td><td>Render the player's cape. Bust and full only.</td></tr>
+        <tr><td><code>x</code></td><td>0</td><td>Rotate the view around the X axis, 0 to 360 degrees.</td></tr>
+        <tr><td><code>y</code></td><td>0</td><td>Rotate the view around the Y axis, 0 to 360 degrees.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+<footer>
+  <p>Skinfony · MIT licensed</p>
+  <p><a href="/health">[health]</a> <a href="/api">[json]</a> · not affiliated with Mojang or Microsoft</p>
+</footer>
+</article>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>
